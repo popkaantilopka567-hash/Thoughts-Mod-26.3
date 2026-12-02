@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "thoughts",
+  "version": "1.2.0",
+  "name": "Мысли игрока",
+  "description": "Мысли твоего персонажа в виде субтитров над хотбаром.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "ru.thoughts.ThoughtsClient"
+    ],
+    "modmenu": [
+      "ru.thoughts.ModMenuIntegration"
+    ]
+  },
+  "depends": {
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabricloader": ">=0.19.5",
+    "fabric-api": "*",
+    "cloth-config": ">=26.3",
+    "modmenu": ">=21.0.0"
+  }
+}
