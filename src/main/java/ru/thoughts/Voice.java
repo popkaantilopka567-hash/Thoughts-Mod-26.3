@@ -67,10 +67,37 @@ public class Voice {
                 data[i] = (byte) scaled;
                 data[i + 1] = (byte) (scaled >> 8);
             }
+            data = changeSpeed(data, pcm.getChannels());
             Clip result = AudioSystem.getClip();
             result.open(pcm, data, 0, data.length - data.length % pcm.getFrameSize());
             return result;
         }
+    }
+
+    /** Пересэмплирование: скорость и тон меняются вместе. */
+    private byte[] changeSpeed(byte[] data, int channels) {
+        float speed = Math.max(50, Math.min(200, config.soundSpeed)) / 100f;
+        int frame = channels * 2;
+        int frames = data.length / frame;
+        if (speed == 1f || frames < 2) return data;
+        int count = (int) (frames / speed);
+        byte[] result = new byte[count * frame];
+        for (int i = 0; i < count; i++) {
+            float position = i * speed;
+            int first = Math.min((int) position, frames - 1);
+            int second = Math.min(first + 1, frames - 1);
+            float mix = position - (int) position;
+            for (int c = 0; c < channels; c++) {
+                int a = first * frame + c * 2;
+                int b = second * frame + c * 2;
+                short left = (short) ((data[a] & 0xFF) | (data[a + 1] << 8));
+                short right = (short) ((data[b] & 0xFF) | (data[b + 1] << 8));
+                int value = (int) (left + (right - left) * mix);
+                result[i * frame + c * 2] = (byte) value;
+                result[i * frame + c * 2 + 1] = (byte) (value >> 8);
+            }
+        }
+        return result;
     }
 
     public void start() {

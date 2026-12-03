@@ -19,6 +19,9 @@ public class Config {
     int idleMinSeconds = 90;
     int idleMaxSeconds = 180;
     int volume = 60;
+    int soundSpeed = 100;
+    boolean minorThoughts = true;
+    int minorGapSeconds = 15;
     boolean customColors = false;
     String borderColor = "#286485";
     String backgroundColor = "#082C4C";
@@ -47,6 +50,8 @@ public class Config {
             if (Files.exists(path)) {
                 Config read = gson.fromJson(Files.readString(path, StandardCharsets.UTF_8), Config.class);
                 if (read != null && read.phrases != null) config = read;
+                defaults().forEach(config.phrases::putIfAbsent);
+                config.save();
                 config.phrases.replaceAll((k, v) -> v == null ? List.of() : v.stream().distinct().toList());
                 if (!(config.charsPerTick > 0)) config.charsPerTick = 1.2f;
             } else {
@@ -72,6 +77,45 @@ public class Config {
         map.put("diamond", List.of("Алмазы! Вот это удача!"));
         map.put("nether", List.of("Как же тут жарко...", "Только бы не упасть в лаву."));
         map.put("end", List.of("Вот он, край света."));
+        map.put("sneak", List.of("Тихо-тихо...", "Меня никто не видит. Наверное.", "Крадусь, как кот."));
+        map.put("sprint", List.of("Бегу!", "Ветер в лицо!", "Только бы не выдохнуться."));
+        map.put("jump", List.of("Хоп!", "Прыг-скок.", "Почти лечу."));
+        map.put("swim", List.of("Водичка что надо.", "Плыву потихоньку.", "Надеюсь, тут нет утопленников."));
+        map.put("fire", List.of("Горю! Горю!", "Воды, срочно воды!"));
+        map.put("fall", List.of("Ой-ой, высоко!", "Только бы мягко приземлиться..."));
+        map.put("ride", List.of("Поехали!", "Удобнее, чем пешком."));
+        map.put("sleep", List.of("Спокойной ночи...", "Наконец-то можно отдохнуть."));
+        map.put("fishing", List.of("Ловись, рыбка...", "Главное тут терпение."));
+        map.put("morning", List.of("Доброе утро, мир.", "Солнце встало, пора за дела."));
+        map.put("thunder", List.of("Ого, как гремит!", "В такую грозу лучше под крышей."));
+        map.put("healed", List.of("Вот теперь я как новенький.", "Полегчало."));
+        map.put("level_up", List.of("Чувствую, стал опытнее.", "Ещё уровень. Неплохо!"));
+        map.put("deep", List.of("Глубоко я забрался.", "Темно и гулко... где-то тут руда."));
+        map.put("high", List.of("Какой вид отсюда!", "Лучше не смотреть вниз."));
+        map.put("still", List.of("Стою и думаю о своём.", "Минутка покоя.", "О чём я вообще хотел подумать?"));
+        map.put("sword", List.of("С мечом как-то спокойнее.", "Ну, кто на меня?"));
+        map.put("pickaxe", List.of("Пора копать.", "Камень сам себя не добудет."));
+        map.put("axe", List.of("Деревья, берегитесь.", "Дров много не бывает."));
+        map.put("torch", List.of("Да будет свет.", "Факелы лишними не бывают."));
+        map.put("bow", List.of("Главное прицелиться.", "Хватит ли мне стрел?"));
+        map.put("food", List.of("Выглядит вкусно.", "Может, перекусить?"));
+        map.put("empty_hand", List.of("Руки свободны.", "Чем бы заняться?"));
+        map.put("see_cow", List.of("Привет, бурёнка.", "Му-у-у."));
+        map.put("see_pig", List.of("Какая милая свинка.", "Хрю."));
+        map.put("see_sheep", List.of("Пушистая овечка.", "Из неё вышла бы хорошая кровать... то есть из шерсти."));
+        map.put("see_chicken", List.of("Ко-ко-ко.", "Курица смотрит на меня с подозрением."));
+        map.put("see_wolf", List.of("Хороший волчок. Хороший...", "Вот бы приручить."));
+        map.put("see_cat", List.of("Кис-кис.", "Котик! Надо погладить."));
+        map.put("see_villager", List.of("Интересно, что он продаёт.", "Хм-м, как они это говорят."));
+        map.put("look_flower", List.of("Красивый цветок.", "Пахнет приятно."));
+        map.put("look_ore", List.of("О, руда!", "Это мне пригодится."));
+        map.put("look_water", List.of("Вода такая спокойная.", "Так и тянет искупаться."));
+        map.put("look_lava", List.of("Лава. Держимся подальше.", "Горячо даже смотреть."));
+        map.put("look_chest", List.of("Что же там внутри?", "Сундуки я люблю."));
+        map.put("look_craft", List.of("Что бы такое смастерить?"));
+        map.put("look_furnace", List.of("Печка греет душу.", "Не забыть бы про то, что плавится."));
+        map.put("look_bed", List.of("Так и манит прилечь."));
+        map.put("look_log", List.of("Хорошее дерево."));
         return map;
     }
 }

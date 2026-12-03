@@ -55,12 +55,17 @@ public final class Settings {
 
         ConfigCategory sound = builder.getOrCreateCategory(text("Звук"));
         sound.addEntry(entry.startTextDescription(text(
-                "Свой звук: положи voice.wav в config/thoughts и нажми «Сохранить»."))
+                "Перетащи .wav файл прямо в это окно, чтобы поставить свой звук."))
                 .build());
         sound.addEntry(entry.startTextDescription(text(ThoughtsClient.hud.voice.status)).build());
         sound.addEntry(entry.startIntSlider(text("Громкость"), config.volume, 0, 100)
                 .setDefaultValue(def.volume)
                 .setSaveConsumer(v -> config.volume = v).build());
+
+        sound.addEntry(entry.startIntSlider(text("Скорость и тон (%)"), config.soundSpeed, 50, 200)
+                .setDefaultValue(def.soundSpeed)
+                .setTooltip(text("Больше 100: быстрее и выше. Меньше 100: медленнее и ниже"))
+                .setSaveConsumer(v -> config.soundSpeed = v).build());
 
         ConfigCategory often = builder.getOrCreateCategory(text("Случайные мысли"));
         often.addEntry(entry.startIntField(text("Минимальная пауза (сек)"), config.idleMinSeconds)
@@ -72,7 +77,16 @@ public final class Settings {
                 .setDefaultValue(def.idleMaxSeconds)
                 .setSaveConsumer(v -> config.idleMaxSeconds = v).build());
 
-        return builder.build();
+        often.addEntry(entry.startBooleanToggle(text("Мысли о мелочах"), config.minorThoughts)
+                .setDefaultValue(def.minorThoughts)
+                .setSaveConsumer(v -> config.minorThoughts = v).build());
+        often.addEntry(entry.startIntSlider(text("Пауза между мелкими мыслями (сек)"), config.minorGapSeconds, 5, 120)
+                .setDefaultValue(def.minorGapSeconds)
+                .setSaveConsumer(v -> config.minorGapSeconds = v).build());
+
+        Screen screen = builder.build();
+        VoiceDrop.settingsScreen = screen;
+        return screen;
     }
 
     private static String hex(int color) {
