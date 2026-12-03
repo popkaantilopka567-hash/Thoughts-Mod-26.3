@@ -19,6 +19,12 @@ public class Config {
     int idleMinSeconds = 90;
     int idleMaxSeconds = 180;
     int volume = 60;
+    boolean arguments = true;
+    boolean character = true;
+    /** Открытая ступень характера для каждого мира и сервера. */
+    Map<String, Integer> progress = new LinkedHashMap<>();
+    boolean introSound = false;
+    boolean transparentStyle = false;
     int soundSpeed = 100;
     boolean minorThoughts = true;
     int minorGapSeconds = 15;
@@ -50,6 +56,7 @@ public class Config {
             if (Files.exists(path)) {
                 Config read = gson.fromJson(Files.readString(path, StandardCharsets.UTF_8), Config.class);
                 if (read != null && read.phrases != null) config = read;
+                if (config.progress == null) config.progress = new LinkedHashMap<>();
                 defaults().forEach(config.phrases::putIfAbsent);
                 config.save();
                 config.phrases.replaceAll((k, v) -> v == null ? List.of() : v.stream().distinct().toList());
@@ -63,7 +70,7 @@ public class Config {
         return config;
     }
 
-    private static Map<String, List<String>> defaults() {
+    static Map<String, List<String>> defaults() {
         Map<String, List<String>> map = new LinkedHashMap<>();
         map.put("join", List.of("Так, и снова этот мир. Что будем делать?", "Интересно, что меня ждёт сегодня."));
         map.put("idle", List.of("Здесь будто целый мир, полный фантазий.", "Может, построить что-нибудь красивое?", "Тихо... даже слишком.", "Интересно, что там за горизонтом?"));
@@ -116,6 +123,16 @@ public class Config {
         map.put("look_furnace", List.of("Печка греет душу.", "Не забыть бы про то, что плавится."));
         map.put("look_bed", List.of("Так и манит прилечь."));
         map.put("look_log", List.of("Хорошее дерево."));
+        map.put("argue", List.of("Прыгну с этой горы. | Не прыгнешь. | У меня есть план. | Твой прошлый план кончился лавой.", "Пора навести порядок в сундуках. | Завтра. | Ты вчера так говорил. | И был абсолютно прав.", "Может, копать прямо вниз? | НЕТ. | Чуть-чуть? | Я кому сказал!", "Я отличный строитель. | Ты живёшь в земляной коробке. | Это стиль. | Это грязь.", "Кто съел весь хлеб? | Ты. | Не помню такого. | Зато желудок помнит.", "Я ничего не боюсь. | Сзади крипер. | ГДЕ?! | Шучу. Но было смешно.", "Мне нужен ещё один сундук. | У тебя их сорок. | Значит, сорок первый. | Логично... стоп, нет.", "Лягу спать пораньше. | Только схожу в шахту. | Это на пять минут? | Конечно. Как всегда, до утра."));
+        map.put("trait_0", List.of("Я пока мало что умею... но стараюсь.", "А вдруг тут кто-то есть?", "Главное не паниковать. Паникую."));
+        map.put("trait_1", List.of("С железом я уже не тот, что раньше.", "Кажется, у меня начинает получаться.", "Раньше я боялся темноты. Теперь только немного."));
+        map.put("trait_2", List.of("Алмазы мне к лицу.", "Видели бы меня те, кто смеялся. Хотя никто не смеялся.", "Я, пожалуй, лучший шахтёр на свете."));
+        map.put("trait_3", List.of("После Незера меня ничем не удивить.", "Крипер? Ну, встань в очередь.", "Я видел гаста вблизи. Ну, почти."));
+        map.put("trait_4", List.of("Я видел край света. А дома всё равно лучше.", "Может, дело было не в драконе, а в пути.", "Когда-то я боялся одного зомби. Милые времена."));
+        map.put("stage_1", List.of("Железо! Кажется, я начинаю становиться увереннее."));
+        map.put("stage_2", List.of("Алмазы... Всё, теперь я буду немного зазнаваться."));
+        map.put("stage_3", List.of("Я выжил в Незере. Что-то во мне изменилось."));
+        map.put("stage_4", List.of("Энд... Теперь я смотрю на всё иначе."));
         return map;
     }
 }

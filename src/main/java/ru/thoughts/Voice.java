@@ -15,6 +15,7 @@ public class Voice {
     private final Config config;
     private Clip clip;
     private boolean playing;
+    private Clip intro;
     String status = "";
 
     public Voice(Config config) {
@@ -30,12 +31,19 @@ public class Voice {
         stop();
         if (clip != null) clip.close();
         clip = null;
+        if (intro != null) intro.close();
+        intro = null;
+        try (InputStream in = Voice.class.getResourceAsStream("/assets/thoughts/intro.wav")) {
+            intro = open(in, false);
+        } catch (Exception e) {
+            System.err.println("[thoughts] Звук перед мыслью недоступен: " + e);
+        }
         Path custom = folder().resolve("voice.wav");
         try {
             Files.createDirectories(folder());
             if (Files.exists(custom)) {
                 try (InputStream in = Files.newInputStream(custom)) {
-                    clip = open(in);
+                    clip = open(in, true);
                     status = "Звук: свой voice.wav";
                     return;
                 } catch (Exception e) {
@@ -46,7 +54,7 @@ public class Voice {
                 status = "Звук: встроенный";
             }
             try (InputStream in = Voice.class.getResourceAsStream("/assets/thoughts/voice.wav")) {
-                clip = open(in);
+                clip = open(in, true);
             }
         } catch (Exception e) {
             System.err.println("[thoughts] Звук недоступен: " + e);
@@ -55,7 +63,7 @@ public class Voice {
     }
 
     /** Громкость применяется прямо к сэмплам, поэтому работает на любой системе. */
-    private Clip open(InputStream in) throws Exception {
+    private Clip open(InputStream in, boolean useSpeed) throws Exception {
         try (AudioInputStream source = AudioSystem.getAudioInputStream(new BufferedInputStream(in))) {
             AudioFormat f = source.getFormat();
             AudioFormat pcm = new AudioFormat(f.getSampleRate(), 16, f.getChannels(), true, false);
@@ -67,7 +75,7 @@ public class Voice {
                 data[i] = (byte) scaled;
                 data[i + 1] = (byte) (scaled >> 8);
             }
-            data = changeSpeed(data, pcm.getChannels());
+            if (useSpeed) data = changeSpeed(data, pcm.getChannels());
             Clip result = AudioSystem.getClip();
             result.open(pcm, data, 0, data.length - data.length % pcm.getFrameSize());
             return result;
@@ -105,6 +113,22 @@ public class Voice {
         playing = true;
         clip.setFramePosition(0);
         clip.loop(Clip.LOOP_CONTINUOUSLY);
+    }
+
+    /** Длительность «хмм» в игровых тиках, 0 если звук не загрузился. */
+    int introTicks() {
+        return intro == null ? 0 : (int) Math.ceil(intro.getMicrosecondLength() / 50_000.0);
+    }
+
+    void playIntro() {
+        if (intro == null || config.volume <= 0) return;
+        intro.stop();
+        intro.setFramePosition(0);
+        intro.start();
+    }
+
+    void stopIntro() {
+        if (intro != null) intro.stop();
     }
 
     public void stop() {

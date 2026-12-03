@@ -1,24 +1,31 @@
 package ru.thoughts;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 /** Плашка с головой игрока и текстом. */
 public class ThoughtHud {
-    private static final int W = 200, H = 40, TEXT_X = 39, TEXT_W = 154;
+    private static final int W = 200, H = 40, CLASSIC_TEXT_X = 39, MODEL_TEXT_X = 58;
     private static final int APPEAR = 8, FADE = 10;
 
     private final Config config;
     final Voice voice;
     private List<String> lines = List.of();
-    private boolean good;
+    private boolean good, modern;
+    private int textX = CLASSIC_TEXT_X;
     private int age, length, total;
+    private int typeStart = APPEAR;
+    private boolean intro;
+    private final Deque<String> replies = new ArrayDeque<>();
 
     public ThoughtHud(Config config) {
         this.config = config;
@@ -29,37 +36,62 @@ public class ThoughtHud {
         return !lines.isEmpty();
     }
 
+    /** Знак | делит мысль на реплики, которые идут одна за другой. */
     public void show(String text, boolean goodMood) {
-        lines = wrap(Minecraft.getInstance().font, text);
+        replies.clear();
+        for (String part : text.split("\\|")) {
+            if (!part.isBlank()) replies.add(part.trim());
+        }
+        if (!replies.isEmpty()) start(replies.poll(), goodMood, config.introSound);
+    }
+
+    private void start(String text, boolean goodMood, boolean withIntro) {
+        // стиль запоминается на всю мысль, чтобы перенос строк совпадал с плашкой
+        modern = config.transparentStyle;
+        textX = modern ? MODEL_TEXT_X : CLASSIC_TEXT_X;
+        lines = wrap(Minecraft.getInstance().font, text, W - textX - 7);
         voice.stop();
+        voice.stopIntro();
+        // с «хмм»: плашка появляется, звучит «хмм», и только потом печатается мысль
+        intro = withIntro;
+        typeStart = APPEAR + (intro ? voice.introTicks() + 3 : 0);
         good = goodMood;
         age = 0;
         length = lines.stream().mapToInt(String::length).sum();
-        total = APPEAR + (int) Math.ceil(length / config.charsPerTick) + config.holdTicks + FADE;
+        total = typeStart + (int) Math.ceil(length / config.charsPerTick) + (replies.isEmpty() ? config.holdTicks : config.holdTicks / 2) + FADE;
     }
 
     public void clear() {
+        replies.clear();
         lines = List.of();
         voice.stop();
+        voice.stopIntro();
     }
 
     /** Включает звук ровно на то время, пока печатается текст. */
     public void sync(boolean paused) {
-        float typed = (age - APPEAR) * config.charsPerTick;
-        if (!paused && isBusy() && age >= APPEAR && typed < length) voice.start();
+        float typed = (age - typeStart) * config.charsPerTick;
+        if (paused) voice.stopIntro();
+        if (!paused && isBusy() && age >= typeStart && typed < length) voice.start();
         else voice.stop();
     }
 
     public void tick() {
-        if (isBusy() && ++age >= total) clear();
+        if (!isBusy()) return;
+        age++;
+        if (intro && age == APPEAR) voice.playIntro();
+        if (age >= total) {
+            if (replies.isEmpty()) clear();
+            else start(replies.poll(), good, false);
+        }
     }
 
-    private static List<String> wrap(Font font, String text) {
+    private static List<String> wrap(Font font, String text, int maxWidth) {
         List<String> result = new ArrayList<>();
         String line = "";
         for (String word : text.split(" ")) {
             String next = line.isEmpty() ? word : line + " " + word;
-            if (font.width(next) > TEXT_W && !line.isEmpty()) {
+            if (font.width(next) > maxWidth && !line.isEmpty()) {
                 result.add(line);
                 line = word;
             } else {
@@ -106,27 +138,48 @@ public class ThoughtHud {
         int x = (g.guiWidth() - W) / 2;
         int y = g.guiHeight() - config.bottomOffset - H;
 
+        // 3D модель рисуется в экранных координатах, поэтому до сдвига матрицы
+        int top = Math.round(y + slide);
+        if (modern) {
+            g.fill(x, top, x + W, top + H, alpha(0x000000, a * 0.52f));
+            // у модели нет прозрачности: она появляется, когда плашка уже заметна
+            if (a >= 0.4f) {
+                int x0 = x + 4, x1 = x + 52;
+                // "мышь" правее центра, чтобы игрок смотрел в сторону текста
+                InventoryScreen.extractEntityInInventoryFollowsMouse(g, x0, top, x1, top + H,
+                        30, 0.375f, (x0 + x1) / 2f + 22f, top + H / 2f, client.player);
+            }
+        }
+
         g.pose().pushMatrix();
         g.pose().translate(x, y + slide);
 
-        drawBox(g, config, good, a);
+        if (modern) {
+            g.pose().pushMatrix();
+            g.pose().translate(0, -15);
+            g.pose().scale(1.5f, 1.5f);
+            g.text(client.font, client.player.getName().getString(), 0, 0, alpha(0xFFAA00, a), true);
+            g.pose().popMatrix();
+        } else {
+            drawBox(g, config, good, a);
 
-        // голова: лицо и второй слой скина
-        Identifier skin = client.player.getSkin().body().texturePath();
-        g.fill(7, 7, 33, 33, alpha(0x000000, a));
-        g.blit(RenderPipelines.GUI_TEXTURED, skin, 8, 8, 8f, 8f, 24, 24, 8, 8, 64, 64, alpha(0xFFFFFF, a));
-        g.blit(RenderPipelines.GUI_TEXTURED, skin, 8, 8, 40f, 8f, 24, 24, 8, 8, 64, 64, alpha(0xFFFFFF, a));
+            // голова: лицо и второй слой скина
+            Identifier skin = client.player.getSkin().body().texturePath();
+            g.fill(7, 7, 33, 33, alpha(0x000000, a));
+            g.blit(RenderPipelines.GUI_TEXTURED, skin, 8, 8, 8f, 8f, 24, 24, 8, 8, 64, 64, alpha(0xFFFFFF, a));
+            g.blit(RenderPipelines.GUI_TEXTURED, skin, 8, 8, 40f, 8f, 24, 24, 8, 8, 64, 64, alpha(0xFFFFFF, a));
+        }
 
         // буквы по очереди падают на место и проявляются, за ними мигает курсор
-        float typed = Math.max(0, (time - APPEAR) * config.charsPerTick);
+        float typed = Math.max(0, (time - typeStart) * config.charsPerTick);
         int color = Config.rgb(config.textColor, 0xFFFFFF);
         int index = 0;
         int textY = (H - lines.size() * 10) / 2 + 1;
-        int cursorX = TEXT_X, cursorY = textY;
+        int cursorX = textX, cursorY = textY;
         for (String line : lines) {
             for (int i = 0; i < line.length() && index < typed; i++, index++) {
                 float p = Math.min(1f, (typed - index) / (3f * config.charsPerTick));
-                int cx = TEXT_X + client.font.width(line.substring(0, i));
+                int cx = textX + client.font.width(line.substring(0, i));
                 String letter = line.substring(i, i + 1);
                 if (a * p >= 0.05f) {
                     g.pose().pushMatrix();
@@ -139,7 +192,7 @@ public class ThoughtHud {
             }
             textY += 10;
         }
-        if (typed < length && (int) (time / 4) % 2 == 0) {
+        if (time >= typeStart && typed < length && (int) (time / 4) % 2 == 0) {
             g.fill(cursorX, cursorY, cursorX + 1, cursorY + 8, alpha(color, a));
         }
 

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "thoughts",
-  "version": "1.3.0",
+  "version": "1.7.0",
   "name": "Мысли игрока",
-  "description": "Мысли твоего персонажа в виде субтитров над хотбаром.",
+  "description": "СТОЙ, ПОДУМАЙ!!",
   "environment": "client",
   "entrypoints": {
     "client": [
@@ -23,5 +23,6 @@
   },
   "mixins": [
     "thoughts.mixins.json"
-  ]
+  ],
+  "icon": "assets/thoughts/icon.png"
 }

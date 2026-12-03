@@ -24,7 +24,10 @@ public class ThoughtsClient implements ClientModInitializer {
                 dispatcher.register(ClientCommands.literal("thoughts").executes(context -> {
                     openSettings = true;
                     return Command.SINGLE_SUCCESS;
-                }).then(ClientCommands.literal("test").executes(context -> {
+                }).then(ClientCommands.literal("argue").executes(context -> {
+                    triggers.argue();
+                    return Command.SINGLE_SUCCESS;
+                })).then(ClientCommands.literal("test").executes(context -> {
                     hud.show("Это пример текста. Здесь будет чей-то мир, полный фантазий.", false);
                     return Command.SINGLE_SUCCESS;
                 }))));

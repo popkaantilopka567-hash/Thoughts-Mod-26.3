@@ -81,6 +81,7 @@ public class Triggers {
 
         if (ticks % 20 != 0) return;
 
+        if (config.character) grow(client, player);
         if (config.minorThoughts) minor(client, player);
 
         if (player.isUnderWater() && player.getAirSupply() < 100) think("air", false);
@@ -104,7 +105,15 @@ public class Triggers {
         }
 
         if (ticks >= nextIdle && !hud.isBusy()) {
-            think("idle", true);
+            // обычная мысль, спор с собой или фраза из открытого характера
+            List<String> kinds = new ArrayList<>();
+            kinds.add("idle");
+            if (config.arguments) kinds.add("argue");
+            if (config.character) kinds.add("trait_" + random.nextInt(stage(client) + 1));
+            Collections.shuffle(kinds, random);
+            for (String kind : kinds) {
+                if (think(kind, true)) break;
+            }
             nextIdle = ticks + idleDelay();
         }
     }
@@ -186,6 +195,42 @@ public class Triggers {
                 return;
             }
         }
+    }
+
+    private static String worldKey(Minecraft client) {
+        if (client.getSingleplayerServer() != null) {
+            return "world:" + client.getSingleplayerServer().getWorldData().getLevelName();
+        }
+        return client.getCurrentServer() != null ? "server:" + client.getCurrentServer().ip : "other";
+    }
+
+    private int stage(Minecraft client) {
+        Integer saved = config.progress.get(worldKey(client));
+        return saved == null ? 0 : Math.max(0, Math.min(4, saved));
+    }
+
+    /** Ступени: железо, алмазы, Незер, Энд. Назад характер не откатывается. */
+    private void grow(Minecraft client, LocalPlayer player) {
+        int reached = 0;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            var item = player.getInventory().getItem(i);
+            if (item.is(Items.IRON_INGOT)) reached = Math.max(reached, 1);
+            if (item.is(Items.DIAMOND)) reached = Math.max(reached, 2);
+        }
+        if (level.dimension() == Level.NETHER) reached = 3;
+        if (level.dimension() == Level.END) reached = 4;
+
+        if (reached <= stage(client) || hud.isBusy()) return;
+        config.progress.put(worldKey(client), reached);
+        config.save();
+        think("stage_" + reached, true);
+    }
+
+    /** Для команды /thoughts argue. */
+    void argue() {
+        cooldowns.remove("argue");
+        hud.clear();
+        think("argue", true);
     }
 
     private long idleDelay() {
